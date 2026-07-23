@@ -1,0 +1,12 @@
+# Ambiente
+.env
+venv/
+__pycache__/
+*.pyc
+
+# Dados do ChromaDB (gerados pela ingestão, não versionados)
+data/chroma_db/*
+!data/chroma_db/.gitkeep
+
+# Diversos
+.DS_Store
