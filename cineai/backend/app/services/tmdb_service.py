@@ -125,6 +125,29 @@ class TMDBService:
             ))
             
         return movies
+    async def get_popular_movies(self, page: int = 1) -> List[Movie]:
+        """
+        Busca os filmes mais populares do TMDB no momento.
+        Útil para popular o banco de dados em massa.
+        """
+        data = await self._request("/movie/popular", params={"page": page})
+        
+        movies = []
+        for item in data.get("results", []):
+            release_date = item.get("release_date", "")
+            release_year = int(release_date.split("-")[0]) if release_date else None
+
+            movies.append(Movie(
+                id=item.get("id"),
+                title=item.get("title"),
+                overview=item.get("overview", ""),
+                genres=[], # Preencheremos na chamada de detalhes
+                poster_path=self.build_poster_url(item.get("poster_path")),
+                rating=round(item.get("vote_average", 0.0), 1),
+                release_year=release_year
+            ))
+            
+        return movies
 
 # Instância única (Singleton) para ser importada por toda a aplicação
 tmdb_service = TMDBService()
