@@ -5,17 +5,38 @@
   Nenhuma manipulação de DOM deve acontecer neste arquivo —
   apenas funções que fazem fetch() e retornam dados.
 
-  Responsabilidades (a implementar):
-  - Definir a URL base da API (ex: http://localhost:8000/api).
-  - Função searchMovies(query) -> chama POST /search e retorna
-    o JSON de resposta (lista de filmes + explicação da IA).
-  - Função getMovieDetails(movieId) -> chama GET /movies/{id}.
-  - Tratamento básico de erros de rede/HTTP, repassando o erro
-    para quem chamou a função (app.js decide como exibir).
 */
 
-// TODO: definir const API_BASE_URL
+// URL base do nosso backend rodando localmente
+const API_BASE_URL = 'http://127.0.0.1:8000/api';
 
-// TODO: definir async function searchMovies(query)
+/**
+ * Envia a busca do usuário para a IA.
+ * @param {string} query - O texto digitado pelo usuário.
+ * @returns {Promise<Object>} - O JSON com a recomendação da IA e a lista de filmes.
+ */
+async function fetchMovieRecommendations(query) {
+    try {
+        const response = await fetch(`${API_BASE_URL}/search/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json'
+            },
+            body: JSON.stringify({
+                query: query,
+                top_k: 5
+            })
+        });
 
-// TODO: definir async function getMovieDetails(movieId)
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.message || 'Erro ao processar a requisição.');
+        }
+
+        return await response.json();
+    } catch (error) {
+        console.error("Erro na API:", error);
+        throw error;
+    }
+}

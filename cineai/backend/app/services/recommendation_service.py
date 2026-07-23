@@ -43,12 +43,16 @@ async def process_search(request: SearchRequest) -> SearchResponse:
     # --- PASSO 4: Top 10 -> Groq ---
     # O LLM avalia os 10 filmes e retorna um JSON com o texto geral e os top 3 IDs escolhidos
     llm_response = await llm_service.generate_recommendation(request.query, top_10_movies)
-
+    
     # --- PASSO 5: Groq -> TMDB ---
     final_movies = []
-    for item in llm_response.get("top_3", []):
+    
+    # Busca a chave correta. Se a IA errar, temos fallbacks de segurança
+    movie_list = llm_response.get("selected_movies") or llm_response.get("top_2") or llm_response.get("top_3") or []
+    
+    for item in movie_list:
         try:
-            # Pegamos o ID escolhido pela IA e batemos no TMDB para pegar dados frescos e ricos (Pôster, Nota)
+            # Pegamos o ID escolhido pela IA e batemos no TMDB para pegar dados frescos
             tmdb_movie = await tmdb_service.get_movie_details(item["id"])
             
             # Injetamos a justificativa dada pela IA no nosso objeto
@@ -56,8 +60,8 @@ async def process_search(request: SearchRequest) -> SearchResponse:
             
             final_movies.append(tmdb_movie)
         except Exception as e:
-            print(f"Aviso: Falha ao buscar detalhes do filme ID {item['id']} no TMDB. Erro: {e}")
-            continue # Pula se houver erro de rede no TMDB para este filme em específico
+            print(f"Aviso: Falha ao buscar detalhes do filme ID {item.get('id', 'desconhecido')} no TMDB. Erro: {e}")
+            continue
 
     # --- PASSO 6: TMDB -> Resposta ---
     return SearchResponse(

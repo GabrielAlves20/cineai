@@ -53,14 +53,14 @@ class LLMService:
         system_prompt = (
             "Você é um curador de cinema especialista. "
             "Sua tarefa é analisar os filmes fornecidos no contexto e escolher EXATAMENTE "
-            "os 3 que melhor respondem ao pedido do usuário.\n\n"
+            "os 2 que melhor respondem ao pedido do usuário.\n\n"
             "REGRAS CRÍTICAS:\n"
             "1. VOCÊ SÓ PODE ESCOLHER FILMES PRESENTES NO CONTEXTO. JAMAIS invente um filme.\n"
             "2. Justifique o motivo de cada escolha ligando a sinopse ao pedido do usuário.\n"
             "3. Retorne OBRIGATORIAMENTE um JSON válido com a exata estrutura abaixo:\n"
             "{\n"
             '  "recommendation_text": "Um parágrafo amigável introduzindo suas escolhas.",\n'
-            '  "top_3": [\n'
+            '  "selected_movies": [\n'  # <--- CHAVE GENÉRICA (nunca mais vai quebrar)
             '    {"id": <ID_DO_FILME_AQUI>, "justification": "<SUA_JUSTIFICATIVA_AQUI>"}\n'
             "  ]\n"
             "}"

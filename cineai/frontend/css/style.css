@@ -1,27 +1,315 @@
-/*
-  style.css
+/* Variáveis de Tema (Dark Mode Imersivo) */
+:root {
+    --bg-base: #141414; /* Cor de fundo padrão Netflix */
+    --bg-surface: #1f1f1f;
+    --bg-surface-light: #2b2b2b;
+    --primary: #8a2be2; /* Roxo Neon / IA */
+    --primary-hover: #9d4edd;
+    --text-main: #f5f5f5;
+    --text-muted: #a3a3a3;
+    --star: #eab308;
+    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
 
-  Estilização visual da interface do CineAI.
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Inter', sans-serif;
+}
 
-  Responsabilidades (a implementar):
-  - Estilo geral da página (tipografia, cores, espaçamento).
-  - Estilo do campo/formulário de busca.
-  - Layout em grade (grid/flex) para os cards de filmes recomendados.
-  - Estilo de cada card: pôster, título, nota, explicação da IA.
-  - Responsividade básica (mobile/desktop).
+body {
+    background-color: var(--bg-base);
+    color: var(--text-main);
+    min-height: 100vh;
+    overflow-x: hidden;
+}
 
-  Nenhum estilo foi implementado ainda — este é apenas o arquivo
-  reservado para a folha de estilos do projeto.
-*/
+/* Utilitários */
+.hidden {
+    display: none !important;
+}
 
-/* TODO: reset básico / box-sizing */
+/* --- Cabeçalho (Navbar) --- */
+header {
+    padding: 24px 5%;
+    display: flex;
+    align-items: center;
+    background: linear-gradient(to bottom, rgba(20,20,20,0.9) 0%, rgba(20,20,20,0) 100%);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+}
 
-/* TODO: estilo do body / layout geral */
+.logo {
+    font-size: 1.8rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+}
 
-/* TODO: estilo do formulário de busca */
+.logo i {
+    color: var(--primary);
+}
 
-/* TODO: estilo do grid de resultados */
+.highlight {
+    color: var(--primary);
+}
 
-/* TODO: estilo dos cards de filme */
+/* --- Hero (Seção de Busca) --- */
+.hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    padding: 60px 5% 40px;
+    max-width: 800px;
+    margin: 0 auto;
+    animation: fadeInDown 0.8s ease;
+}
 
-/* TODO: responsividade */
+.hero h1 {
+    font-size: 3rem;
+    margin-bottom: 16px;
+    letter-spacing: -1px;
+}
+
+.hero p {
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    margin-bottom: 32px;
+}
+
+.search-box {
+    width: 100%;
+    position: relative;
+    background: var(--bg-surface);
+    border: 1px solid var(--bg-surface-light);
+    border-radius: 16px;
+    padding: 8px;
+    transition: var(--transition);
+}
+
+.search-box:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 20px rgba(138, 43, 226, 0.2);
+}
+
+textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    color: var(--text-main);
+    font-size: 1.1rem;
+    padding: 16px;
+    resize: none;
+    outline: none;
+}
+
+textarea::placeholder {
+    color: #666;
+}
+
+#search-btn {
+    width: 100%;
+    padding: 16px;
+    background-color: var(--primary);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    transition: var(--transition);
+}
+
+#search-btn:hover {
+    background-color: var(--primary-hover);
+    transform: translateY(-2px);
+}
+
+/* --- Loading --- */
+#loading {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 40px;
+    color: var(--primary);
+}
+
+.spinner {
+    width: 50px;
+    height: 50px;
+    border: 4px solid rgba(138, 43, 226, 0.3);
+    border-top-color: var(--primary);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+    margin-bottom: 16px;
+}
+
+/* --- Seção de Resultados --- */
+#results-section {
+    padding: 0 5% 80px;
+    max-width: 1200px;
+    margin: 0 auto;
+    animation: fadeIn 0.5s ease;
+}
+
+.ai-intro {
+    background: rgba(138, 43, 226, 0.1);
+    border-left: 4px solid var(--primary);
+    padding: 20px;
+    border-radius: 0 8px 8px 0;
+    margin-bottom: 40px;
+    display: flex;
+    gap: 16px;
+    align-items: flex-start;
+}
+
+.ai-intro i {
+    font-size: 1.5rem;
+    color: var(--primary);
+}
+
+.ai-intro p {
+    font-size: 1.05rem;
+    line-height: 1.5;
+    color: #e0e0e0;
+}
+
+/* --- Grid e Cards (Estilo Netflix/Prime) --- */
+.grid {
+    display: grid;
+    /* Responsividade automática: no mínimo 300px, preenchendo a tela */
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 32px;
+}
+
+.movie-card {
+    background: var(--bg-surface);
+    border-radius: 16px;
+    overflow: hidden;
+    transition: var(--transition);
+    position: relative;
+    border: 1px solid var(--bg-surface-light);
+    display: flex;
+    flex-direction: column;
+}
+
+.movie-card:hover {
+    transform: translateY(-8px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.5);
+    border-color: rgba(138, 43, 226, 0.4);
+}
+
+.poster-wrapper {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2/3;
+    overflow: hidden;
+}
+
+.poster-wrapper img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: var(--transition);
+}
+
+.movie-card:hover .poster-wrapper img {
+    transform: scale(1.05); /* Zoom suave na imagem ao passar o mouse */
+}
+
+.rating-badge {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(4px);
+    padding: 6px 10px;
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    font-weight: 600;
+}
+
+.rating-badge i {
+    color: var(--star);
+}
+
+.card-content {
+    padding: 20px;
+    display: flex;
+    flex-direction: column;
+    flex-grow: 1;
+}
+
+.card-title {
+    font-size: 1.3rem;
+    margin-bottom: 8px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.card-meta {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 16px;
+    display: flex;
+    justify-content: space-between;
+}
+
+/* Caixa da Justificativa da IA */
+.ai-justification {
+    margin-top: auto; /* Empurra para o fundo do card */
+    background: var(--bg-surface-light);
+    padding: 16px;
+    border-radius: 12px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+    color: #cccccc;
+    position: relative;
+}
+
+.ai-justification::before {
+    content: "✨ IA diz:";
+    display: block;
+    font-size: 0.8rem;
+    color: var(--primary);
+    font-weight: 600;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* --- Animações --- */
+@keyframes spin {
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes fadeInDown {
+    from { opacity: 0; transform: translateY(-20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- Responsividade (Smartphones) --- */
+@media (max-width: 768px) {
+    .hero h1 { font-size: 2.2rem; }
+    .hero p { font-size: 1rem; }
+    .search-box { flex-direction: column; background: transparent; border: none; }
+    textarea { background: var(--bg-surface); border-radius: 12px; margin-bottom: 12px; }
+    .ai-intro { flex-direction: column; }
+}

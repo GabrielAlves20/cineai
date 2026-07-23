@@ -1,34 +1,61 @@
-<!--
-  index.html
-
-  Página única da interface do CineAI.
-
-  Responsabilidades (a implementar):
-  - Campo de busca onde o usuário digita, em linguagem natural,
-    o tipo de filme que deseja assistir.
-  - Botão/ação para disparar a busca (chama js/app.js).
-  - Área de resultados, onde os cards de filmes recomendados
-    (pôster, título, explicação da IA) serão renderizados
-    dinamicamente via JavaScript.
-  - Referencia css/style.css e os scripts js/api.js e js/app.js.
-
-  Este arquivo deve conter apenas estrutura (HTML), sem lógica.
--->
 <!DOCTYPE html>
-<html lang="pt-br">
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>CineAI</title>
+    <title>CineAI | Recomendações Inteligentes</title>
+    
+    <!-- Fontes e Ícones -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- CSS Estilo -->
     <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+    <!-- Navbar -->
+    <header>
+        <div class="logo">
+            <i class="ph-fill ph-film-strip"></i>
+            <span>Cine<span class="highlight">AI</span></span>
+        </div>
+    </header>
 
-    <!-- TODO: cabeçalho / logo do CineAI -->
+    <main>
+        <!-- Seção de Busca (Hero) -->
+        <section class="hero">
+            <h1>O que você quer assistir hoje?</h1>
+            <p>Descreva o clima, o tema ou a história. Nossa IA vasculha o catálogo para você.</p>
+            
+            <div class="search-box">
+                <textarea id="search-input" rows="2" placeholder="Ex: Um filme reflexivo sobre viagem no tempo e sonhos, com um final surpreendente..."></textarea>
+                <button id="search-btn">
+                    <i class="ph-bold ph-sparkle"></i> Buscar
+                </button>
+            </div>
+        </section>
 
-    <!-- TODO: formulário/input de busca em linguagem natural -->
+        <!-- Estado de Loading -->
+        <div id="loading" class="hidden">
+            <div class="spinner"></div>
+            <p>A Inteligência Artificial está analisando o catálogo...</p>
+        </div>
 
-    <!-- TODO: container onde os resultados (cards de filmes) serão inseridos -->
+        <!-- Resultados -->
+        <section id="results-section" class="hidden">
+            <div class="ai-intro">
+                <i class="ph-fill ph-magic-wand"></i>
+                <p id="ai-intro-text"></p>
+            </div>
+            
+            <!-- Grid de Filmes -->
+            <div id="movie-grid" class="grid">
+                <!-- Os cards dos filmes serão injetados aqui via JavaScript -->
+            </div>
+        </section>
+    </main>
 
     <script src="js/api.js"></script>
     <script src="js/app.js"></script>
