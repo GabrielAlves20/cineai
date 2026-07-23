@@ -3,22 +3,46 @@ vector_store_service.py
 
 Responsável por toda a comunicação com o ChromaDB.
 
-Responsabilidades (a implementar):
-- Instanciar o cliente persistente do ChromaDB, apontando para
-  o diretório definido em core/config.py (CHROMA_DB_PATH).
-- Criar ou obter a coleção "movies".
-- Expor função para inserir filmes na coleção (id, embedding,
-  document, metadata) — usada pelo script de ingestão.
-- Expor função de consulta por similaridade (query by embedding),
-  retornando os top-k filmes mais próximos semanticamente,
-  com suporte opcional a filtros por metadata (ex: gênero, ano).
-
-Este serviço não sabe nada sobre TMDB, Groq ou HTTP — sua única
-responsabilidade é a camada vetorial.
 """
 
-# TODO: importar chromadb
-# TODO: instanciar client = chromadb.PersistentClient(path=...)
-# TODO: obter/criar coleção "movies"
-# TODO: definir função add_movies(ids, embeddings, documents, metadatas)
-# TODO: definir função query_similar_movies(query_embedding, top_k, filters=None)
+import chromadb
+from app.core.config import settings
+
+# 1. Inicializa o cliente persistente (salva os dados no disco, na pasta configurada)
+chroma_client = chromadb.PersistentClient(path=settings.CHROMA_DB_PATH)
+
+# 2. Cria ou recupera a coleção. 
+# Usamos 'cosine' (Similaridade de Cosseno), que é a métrica matemática recomendada
+# para comparar vetores gerados pelo Sentence Transformers.
+collection = chroma_client.get_or_create_collection(
+    name="movies_collection",
+    metadata={"hnsw:space": "cosine"}
+)
+
+def store_movies(ids: list[str], documents: list[str], embeddings: list[list[float]], metadatas: list[dict]):
+    """
+    Armazena um lote de filmes no ChromaDB.
+    - ids: Identificadores únicos (ex: IDs do TMDB como string).
+    - documents: O texto original (título + sinopse + gêneros) que gerou o vetor.
+    - embeddings: Os vetores numéricos gerados pelo embedding_service.
+    - metadatas: Dicionários com dados extras (título, nota, ano, poster) para facilitar a exibição.
+    """
+    # O método 'upsert' insere novos registros ou atualiza registros que já existam com o mesmo ID
+    collection.upsert(
+        ids=ids,
+        documents=documents,
+        embeddings=embeddings,
+        metadatas=metadatas
+    )
+
+def search_top_10_similar_movies(query_embedding: list[float]) -> dict:
+    """
+    Realiza a busca por similaridade.
+    Retorna os 10 filmes mais relevantes baseados na query do usuário.
+    """
+    results = collection.query(
+        query_embeddings=[query_embedding],
+        n_results=10  # Fixado em 10 conforme solicitado
+    )
+    
+    return results
