@@ -10,3 +10,4 @@ class Movie(BaseModel):
     poster_path: Optional[str] = None
     rating: Optional[float] = None
     release_year: Optional[int] = None
+    justification: Optional[str] = None # <- Novo campo adicionado!

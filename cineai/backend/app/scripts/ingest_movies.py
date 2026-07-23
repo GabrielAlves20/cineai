@@ -5,23 +5,51 @@ Script de INGESTÃO de dados. Deve ser executado manualmente
 (ex: `python -m app.scripts.ingest_movies`) antes de o sistema
 estar pronto para uso, e pode ser reexecutado para atualizar
 a base de filmes.
-
-Fluxo que este script deve realizar (a implementar):
-1. Buscar filmes no TMDB via tmdb_service (populares, por gênero,
-   por página, etc.), até atingir a quantidade desejada.
-2. Para cada filme, montar um texto descritivo combinando título,
-   sinopse, gêneros (e outros campos relevantes) — o
-   "embedding_text" definido em app/models/movie.py.
-3. Gerar o embedding desse texto via embedding_service.
-4. Inserir o filme (id, embedding, texto, metadados) no ChromaDB
-   via vector_store_service.
-5. Registrar/logar o progresso (quantos filmes foram inseridos,
-   erros encontrados, etc.).
-
-Este script NÃO deve ser chamado a partir das rotas da API —
-é uma rotina offline, separada do ciclo de request/response.
 """
 
-# TODO: importar tmdb_service, embedding_service, vector_store_service
-# TODO: definir função async run_ingestion()
-# TODO: bloco if __name__ == "__main__" para execução via linha de comando
+import asyncio
+import sys
+import os
+
+# Adiciona o diretório raiz ao path para conseguir importar nossos módulos
+sys.path.append(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
+
+from app.services.tmdb_service import tmdb_service
+from app.services.embedding_service import generate_embedding
+from app.services.vector_store_service import store_movies
+
+async def popular_banco():
+    print("🎬 Iniciando ingestão de filmes reais para teste...")
+    
+    # Lista de filmes variados para termos um bom contexto de busca
+    titulos_para_buscar = [
+        "Matrix", "Interestelar", "O Senhor dos Anéis: A Sociedade do Anel", 
+        "De Volta para o Futuro", "Vingadores: Ultimato", "O Show de Truman", 
+        "Blade Runner 2049", "A Origem", "Questão de Tempo", "Mad Max: Estrada da Fúria"
+    ]
+    
+    ids, docs, embeddings, metadatas = [], [], [], []
+    
+    for titulo in titulos_para_buscar:
+        # 1. Busca o filme no TMDB
+        resultados = await tmdb_service.search_movies(titulo)
+        if resultados:
+            # 2. Pega os detalhes completos do primeiro resultado
+            filme = await tmdb_service.get_movie_details(resultados[0].id)
+            
+            # 3. Monta o texto que será transformado em vetor
+            texto = f"{filme.title}. {filme.overview} Gêneros: {', '.join(filme.genres)}"
+            
+            ids.append(str(filme.id))
+            docs.append(texto)
+            print(f"🧠 Gerando embedding para: {filme.title}...")
+            embeddings.append(generate_embedding(texto))
+            metadatas.append({"title": filme.title})
+            
+    # 4. Salva tudo no ChromaDB
+    print("\n💾 Salvando no banco de dados...")
+    store_movies(ids, docs, embeddings, metadatas)
+    print("✅ Banco populado com sucesso! Sistema pronto para uso.")
+
+if __name__ == "__main__":
+    asyncio.run(popular_banco())

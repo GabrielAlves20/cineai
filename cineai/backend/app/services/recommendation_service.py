@@ -1,39 +1,66 @@
-"""
-recommendation_service.py
-
-Serviço ORQUESTRADOR do fluxo de recomendação. É o único serviço
-que as rotas da API devem chamar diretamente para o endpoint de busca.
-"""
 from app.models.schemas import SearchRequest, SearchResponse
 from app.models.movie import Movie
 from app.core.exceptions import CineAIException
 
+# Importando os serviços que criamos
+from app.services.embedding_service import generate_embedding
+from app.services.vector_store_service import search_top_10_similar_movies
+from app.services.llm_service import llm_service
+from app.services.tmdb_service import tmdb_service
+
 async def process_search(request: SearchRequest) -> SearchResponse:
     """
-    Orquestrador principal. 
-    TODO: Implementar o fluxo real (Embedding -> ChromaDB -> Groq).
+    Orquestra o pipeline RAG completo: Embeddings -> ChromaDB -> Groq -> TMDB -> Resposta.
     """
-    # Exemplo de tratamento de exceção customizada
-    if request.query.lower() == "erro":
+    
+    # --- PASSO 1 e 2: FastAPI -> Embeddings ---
+    try:
+        query_vector = generate_embedding(request.query)
+    except Exception as e:
+        raise CineAIException("Erro interno ao processar a semântica da busca.", 500)
+
+    # --- PASSO 3: Embeddings -> ChromaDB ---
+    chroma_results = search_top_10_similar_movies(query_vector)
+    
+    if not chroma_results['ids'] or not chroma_results['ids'][0]:
         raise CineAIException(
-            message="Query inválida simulada para testar o tratamento de erros.",
-            status_code=422
+            "Nenhum filme no banco de dados. Por favor, popule o ChromaDB primeiro.", 
+            status_code=404
         )
 
-    # Mock de filmes para o retorno base
-    mock_movies = [
-        Movie(
-            id=27205,
-            title="A Origem (Inception)",
-            overview="Um ladrão que rouba segredos corporativos através do uso da tecnologia de compartilhamento de sonhos...",
-            genres=["Ação", "Ficção científica", "Aventura"],
-            poster_path="/9gk7adHYeDvHkCSEqAvQNLV5Uge.jpg",
-            rating=8.4,
-            release_year=2010
+    # Convertendo os dados puros do ChromaDB para uma lista de objetos 'Movie' 
+    # (Apenas o básico necessário para o LLM ter contexto)
+    top_10_movies = []
+    for i in range(len(chroma_results['ids'][0])):
+        movie = Movie(
+            id=int(chroma_results['ids'][0][i]),
+            title=chroma_results['metadatas'][0][i].get('title', 'Título Desconhecido'),
+            overview=chroma_results['documents'][0][i],
+            genres=[] # O documento de texto do Chroma já tem o contexto que a IA precisa
         )
-    ]
+        top_10_movies.append(movie)
 
+    # --- PASSO 4: Top 10 -> Groq ---
+    # O LLM avalia os 10 filmes e retorna um JSON com o texto geral e os top 3 IDs escolhidos
+    llm_response = await llm_service.generate_recommendation(request.query, top_10_movies)
+
+    # --- PASSO 5: Groq -> TMDB ---
+    final_movies = []
+    for item in llm_response.get("top_3", []):
+        try:
+            # Pegamos o ID escolhido pela IA e batemos no TMDB para pegar dados frescos e ricos (Pôster, Nota)
+            tmdb_movie = await tmdb_service.get_movie_details(item["id"])
+            
+            # Injetamos a justificativa dada pela IA no nosso objeto
+            tmdb_movie.justification = item.get("justification")
+            
+            final_movies.append(tmdb_movie)
+        except Exception as e:
+            print(f"Aviso: Falha ao buscar detalhes do filme ID {item['id']} no TMDB. Erro: {e}")
+            continue # Pula se houver erro de rede no TMDB para este filme em específico
+
+    # --- PASSO 6: TMDB -> Resposta ---
     return SearchResponse(
-        recommendation_text=f"Baseado na sua busca por '{request.query}', aqui está uma recomendação fictícia. No futuro, isso será gerado pelo Groq usando o ChromaDB!",
-        movies=mock_movies
+        recommendation_text=llm_response.get("recommendation_text", "Aqui estão as recomendações:"),
+        movies=final_movies
     )
